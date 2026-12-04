@@ -3,7 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, BackHandle
 import { useApp } from '../contexto';
 import { PLANOS, diasDoPlano } from '../planos';
 import { nomeLivro } from '../biblia';
-import { cores } from '../tema';
+import { cores, useCores, useEstilos } from '../tema';
 import { Pressionavel3D } from '../componentes/efeitos3d';
 
 function rotuloLeitura(caps) {
@@ -18,6 +18,8 @@ function rotuloLeitura(caps) {
 }
 
 export default function Planos() {
+  const cores = useCores();
+  const styles = useEstilos(fazerEstilos);
   const { planos, iniciarPlano, alternarDiaPlano, sairDoPlano, prefs, premium, abrirPremium, irParaLeitura } = useApp();
   const [aberto, setAberto] = useState(null);
 
@@ -97,18 +99,18 @@ export default function Planos() {
   );
 }
 
-const styles = StyleSheet.create({
+const fazerEstilos = (cores) => StyleSheet.create({
   titulo: { fontSize: 24, fontWeight: '800', color: cores.texto, marginBottom: 4 },
   suave: { color: cores.suave, fontSize: 13 },
   voltar: { color: cores.primaria, fontWeight: '700', fontSize: 15, paddingVertical: 6 },
-  cartao: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 18, padding: 14, marginTop: 12, boxShadow: '0px 6px 16px rgba(60,30,10,0.12)', borderBottomWidth: 4, borderBottomColor: cores.borda },
+  cartao: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: cores.superficie, borderRadius: 18, padding: 14, marginTop: 12, boxShadow: '0px 6px 16px rgba(60,30,10,0.12)', borderBottomWidth: 4, borderBottomColor: cores.borda },
   cartaoTitulo: { fontWeight: '800', color: cores.texto, fontSize: 15 },
   andamento: { color: cores.primaria, fontWeight: '700', fontSize: 12, marginTop: 4 },
   acao: { color: cores.primaria, fontWeight: '800' },
   barraFundo: { height: 8, backgroundColor: cores.cartao, borderRadius: 4, marginVertical: 10, overflow: 'hidden' },
   barra: { height: 8, backgroundColor: cores.primaria },
   dia: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: cores.borda },
-  diaProximo: { backgroundColor: '#f6ecd9', borderRadius: 10, paddingHorizontal: 8 },
+  diaProximo: { backgroundColor: cores.destaque, borderRadius: 10, paddingHorizontal: 8 },
   check: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: cores.primaria, alignItems: 'center', justifyContent: 'center' },
   checkFeito: { backgroundColor: cores.primaria },
   diaTitulo: { fontWeight: '800', color: cores.texto },

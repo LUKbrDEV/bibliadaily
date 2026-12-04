@@ -8,7 +8,7 @@ import { URL_PRIVACIDADE, URL_TERMOS, NOME_APP } from '../config';
 const BENEFICIOS = [
   ['✨', 'Assistente bíblico à vontade', 'Perguntas, orações e explicações sem o limite diário'],
   ['🚫', 'Sem anúncios', 'Leia e poste sem interrupções'],
-  ['🎨', 'Todos os modelos de card', 'Inclui o card com a sua foto de fundo'],
+  ['🎨', 'Todos os modelos e fontes', 'Inclui o card com a sua foto e as fontes Clássica, Antiga e Manuscrita'],
   ['🪄', 'Card sem marca d’água', 'Só o versículo, do jeito que você quiser'],
   ['📖', 'Todos os planos de leitura', 'Bíblia em 1 ano, Evangelhos, Novo Testamento'],
   ['🖍️', 'Marca-texto colorido', '6 cores para destacar versículos'],

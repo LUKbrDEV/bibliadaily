@@ -29,6 +29,14 @@ Telas: **Boas-vindas**, **Assistente**, (tradição + horário do lembrete), **H
    npx expo install expo-speech expo-constants expo-dev-client react-native-purchases react-native-google-mobile-ads
    ```
 
+### Atualização: interface 3D
+O card do dia inclina com o movimento do celular, e isso usa o sensor de movimento. Instale uma vez:
+```
+npx expo install expo-sensors expo-build-properties expo-font @expo-google-fonts/playfair-display @expo-google-fonts/montserrat @expo-google-fonts/lora @expo-google-fonts/cinzel @expo-google-fonts/dancing-script
+```
+Aparência (claro, escuro ou automático) e a fonte do card ficam em Ajustes e na tela Hoje.
+Os efeitos podem ser desligados em Ajustes › Efeitos 3D. Eles também se desligam sozinhos se o celular estiver com "Reduzir movimento" ativado.
+
 ## 2. Testar no Expo Go (rápido)
 ```
 npx expo start --go -c

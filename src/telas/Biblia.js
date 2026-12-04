@@ -6,11 +6,15 @@ import { useApp } from '../contexto';
 import { Banner, talvezMostrarIntersticial } from '../anuncios';
 import { listarVersoes, livrosDisponiveis, nomeLivro, capitulo, carregarVersao, buscar, referenciaLegivel, refParaString } from '../biblia';
 import { ehNovoTestamento, DEUTEROCANONICOS } from '../livros';
-import { cores } from '../tema';
+import { cores, useCores, useEstilos } from '../tema';
+import Livro3D from '../componentes/Livro3D';
+import { Pressionavel3D } from '../componentes/efeitos3d';
 
 const CORES_MARCA = ['#fde68a', '#bbf7d0', '#bfdbfe', '#fbcfe8', '#fed7aa', '#ddd6fe'];
 
 export default function Biblia() {
+  const cores = useCores();
+  const styles = useEstilos(fazerEstilos);
   const { prefs, mudarPrefs, favoritos, alternarFavorito, abrirCard, marcacoes, marcar, premium, abrirPremium, destinoLeitura, setDestinoLeitura, perguntarIA } = useApp();
   const [livro, setLivro] = useState(null);
   const [lendo, setLendo] = useState(false);
@@ -199,9 +203,9 @@ export default function Biblia() {
           keyExtractor={(n) => String(n)}
           contentContainerStyle={{ padding: 14 }}
           renderItem={({ item }) => (
-            <TouchableOpacity style={styles.caixaCap} onPress={() => setCap(item)}>
+            <Pressionavel3D externo={styles.caixaCapExterno} style={styles.caixaCap} onPress={() => setCap(item)} intensidade={1.6}>
               <Text style={styles.caixaCapTxt}>{item}</Text>
-            </TouchableOpacity>
+            </Pressionavel3D>
           )}
         />
       </View>
@@ -255,14 +259,14 @@ export default function Biblia() {
 }
 
 function ItemLivro({ codigo, onPress }) {
-  return (
-    <TouchableOpacity style={styles.livro} onPress={onPress}>
-      <Text style={styles.livroTxt} numberOfLines={1}>{nomeLivro(codigo)}</Text>
-    </TouchableOpacity>
-  );
+  const cores = useCores();
+  const styles = useEstilos(fazerEstilos);
+  return <Livro3D codigo={codigo} onPress={onPress} />;
 }
 
 function BotaoAcao({ rotulo, onPress }) {
+  const cores = useCores();
+  const styles = useEstilos(fazerEstilos);
   return (
     <TouchableOpacity style={styles.botaoAcao} onPress={onPress}>
       <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>{rotulo}</Text>
@@ -270,7 +274,7 @@ function BotaoAcao({ rotulo, onPress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const fazerEstilos = (cores) => StyleSheet.create({
   vazio: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 },
   vazioTitulo: { fontSize: 18, fontWeight: '800', color: cores.texto, textAlign: 'center' },
   vazioTxt: { marginTop: 10, color: cores.suave, textAlign: 'center', lineHeight: 22 },
@@ -278,11 +282,11 @@ const styles = StyleSheet.create({
   barraTitulo: { fontSize: 17, fontWeight: '800', color: cores.texto },
   voltar: { color: cores.primaria, fontWeight: '700', fontSize: 15, paddingVertical: 6 },
   mini: { backgroundColor: cores.cartao, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
-  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18, backgroundColor: cores.cartao },
-  chipAtivo: { backgroundColor: cores.primaria },
+  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18, backgroundColor: cores.superficie, borderWidth: 1, borderColor: cores.borda },
+  chipAtivo: { backgroundColor: cores.primaria, borderColor: cores.primaria, boxShadow: '0px 4px 10px rgba(139,94,52,0.35)' },
   chipTxt: { color: cores.texto, fontWeight: '700' },
   verso: { color: cores.texto, marginBottom: 8, fontFamily: 'serif', borderRadius: 6 },
-  versoSel: { backgroundColor: '#f3dfb8' },
+  versoSel: { backgroundColor: cores.destaque },
   versoFav: { textDecorationLine: 'underline', textDecorationColor: '#e07a5f' },
   num: { color: cores.primaria, fontWeight: '800', fontSize: 12 },
   navCaps: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 20 },
@@ -294,16 +298,17 @@ const styles = StyleSheet.create({
   bolinha: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   bolinhaAtiva: { borderWidth: 3, borderColor: '#fff' },
   botaoAcao: { flex: 1, backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
-  caixaCap: { flex: 1 / 5, aspectRatio: 1, margin: 4, backgroundColor: cores.cartao, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  caixaCapExterno: { flex: 1 / 5, aspectRatio: 1, margin: 5 },
+  caixaCap: { flex: 1, backgroundColor: cores.superficie, borderRadius: 14, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 5px 10px rgba(60,30,10,0.14)', borderBottomWidth: 4, borderBottomColor: cores.borda },
   caixaCapTxt: { fontSize: 17, fontWeight: '700', color: cores.texto },
   buscaCaixa: { paddingHorizontal: 16, paddingTop: 12 },
-  busca: { backgroundColor: '#fff', borderWidth: 1, borderColor: cores.borda, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: cores.texto },
+  busca: { backgroundColor: cores.superficie, borderWidth: 1, borderColor: cores.borda, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: cores.texto },
   secao: { fontSize: 13, fontWeight: '800', color: cores.suave, textTransform: 'uppercase', letterSpacing: 1, marginTop: 10, marginBottom: 8 },
-  grade: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  grade: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, paddingBottom: 6 },
   livro: { width: '31.5%', backgroundColor: cores.cartao, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 8 },
   livroTxt: { color: cores.texto, fontWeight: '600', fontSize: 13, textAlign: 'center' },
   aviso: { marginTop: 16, color: cores.suave, fontStyle: 'italic' },
-  resultado: { backgroundColor: '#fff', borderRadius: 12, padding: 12, marginTop: 10, borderWidth: 1, borderColor: cores.borda },
+  resultado: { backgroundColor: cores.superficie, borderRadius: 12, padding: 12, marginTop: 10, borderWidth: 1, borderColor: cores.borda },
   resultadoRef: { fontWeight: '800', color: cores.primaria, marginBottom: 4 },
   resultadoTxt: { color: cores.texto, lineHeight: 20 },
 });

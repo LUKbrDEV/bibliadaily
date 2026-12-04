@@ -6,7 +6,7 @@ import { perguntar, denunciar, IA_CONFIGURADA } from '../ia';
 import { textoRef, referenciaLegivel, lerRef, listarVersoes } from '../biblia';
 import { refDoDia } from '../versiculos';
 import { IA_PERGUNTAS_GRATIS, NOME_APP } from '../config';
-import { cores } from '../tema';
+import { cores, useCores, useEstilos } from '../tema';
 
 const SUGESTOES = [
   '📖 Explique o versículo de hoje',
@@ -18,6 +18,8 @@ const SUGESTOES = [
 ];
 
 export default function Assistente() {
+  const cores = useCores();
+  const styles = useEstilos(fazerEstilos);
   const { prefs, premium, abrirPremium, conversa, setConversa, perguntaPendente, setPerguntaPendente, irParaLeitura, abrirCard } = useApp();
   const [texto, setTexto] = useState('');
   const [carregando, setCarregando] = useState(false);
@@ -170,7 +172,7 @@ export default function Assistente() {
   );
 }
 
-const styles = StyleSheet.create({
+const fazerEstilos = (cores) => StyleSheet.create({
   topo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 12 },
   titulo: { fontSize: 24, fontWeight: '800', color: cores.texto },
   suave: { color: cores.suave, fontSize: 12 },
@@ -178,11 +180,11 @@ const styles = StyleSheet.create({
   boasVindas: { color: cores.texto, fontSize: 16, lineHeight: 23, textAlign: 'center', marginTop: 20, marginHorizontal: 10 },
   aviso: { color: '#c0392b', textAlign: 'center', marginTop: 10, fontSize: 12 },
   sugestoes: { marginTop: 20, gap: 8 },
-  sugestao: { backgroundColor: '#fff', borderWidth: 1, borderColor: cores.borda, borderRadius: 14, padding: 14 },
+  sugestao: { backgroundColor: cores.superficie, borderWidth: 1, borderColor: cores.borda, borderRadius: 14, padding: 14 },
   sugestaoTxt: { color: cores.texto, fontWeight: '600' },
   balao: { borderRadius: 18, padding: 14, marginBottom: 10, maxWidth: '88%' },
   balaoUsuario: { backgroundColor: cores.primaria, alignSelf: 'flex-end', borderBottomRightRadius: 4 },
-  balaoIA: { backgroundColor: '#fff', alignSelf: 'flex-start', borderBottomLeftRadius: 4, borderWidth: 1, borderColor: cores.borda },
+  balaoIA: { backgroundColor: cores.superficie, alignSelf: 'flex-start', borderBottomLeftRadius: 4, borderWidth: 1, borderColor: cores.borda },
   txtUsuario: { color: '#fff', fontSize: 15, lineHeight: 21 },
   txtIA: { color: cores.texto, fontSize: 15, lineHeight: 22 },
   refs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
@@ -195,7 +197,7 @@ const styles = StyleSheet.create({
   botaoPremium: { backgroundColor: '#2b2118', borderRadius: 10, padding: 10, marginTop: 8 },
   botaoPremiumTxt: { color: '#e9c46a', fontWeight: '800', textAlign: 'center' },
   aviso2: { color: cores.suave, fontSize: 10, textAlign: 'center', paddingHorizontal: 16 },
-  entrada: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, borderTopWidth: 1, borderTopColor: cores.borda, backgroundColor: '#fff' },
+  entrada: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, borderTopWidth: 1, borderTopColor: cores.borda, backgroundColor: cores.superficie },
   input: { flex: 1, maxHeight: 110, backgroundColor: cores.fundo, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, color: cores.texto },
   enviar: { width: 44, height: 44, borderRadius: 22, backgroundColor: cores.primaria, alignItems: 'center', justifyContent: 'center' },
 });

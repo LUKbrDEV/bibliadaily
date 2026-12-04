@@ -11,6 +11,8 @@ export const PREFS_PADRAO = {
   marcaDagua: true, // tirar a marca do card é Premium
   velocidadeVoz: 1,
   efeito3d: true, // card inclina com o movimento do celular
+  fonteCard: 'padrao', // ver src/fontes.js
+  tema: 'auto', // 'auto' | 'claro' | 'escuro'
 };
 
 async function ler(chave, padrao) {

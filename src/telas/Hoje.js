@@ -8,13 +8,15 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
 
 import CardVersiculo from '../componentes/CardVersiculo';
+import { CardInclinavel, Pressionavel3D, Pulsar } from '../componentes/efeitos3d';
 import { MODELOS } from '../modelos';
+import { FONTES, fontePorId } from '../fontes';
 import { TEMAS, refDoDia, refAleatoria } from '../versiculos';
 import { textoRef, referenciaLegivel, listarVersoes, infoVersao } from '../biblia';
 import { talvezMostrarIntersticial } from '../anuncios';
 import { useApp } from '../contexto';
 import { MODELOS_GRATIS, NOME_APP } from '../config';
-import { cores } from '../tema';
+import { cores, useCores, useEstilos } from '../tema';
 
 // Pega o texto na versão escolhida; se ela não tiver o livro (ex.: só NT), usa outra versão
 function textoComReserva(versaoId, ref) {
@@ -28,23 +30,52 @@ function textoComReserva(versaoId, ref) {
 }
 
 export default function Hoje() {
+  const cores = useCores();
+  const styles = useEstilos(fazerEstilos);
   const app = useApp();
   const { prefs, mudarPrefs, favoritos, alternarFavorito, refCard, setRefCard, sequencia, premium, desbloqueado, desbloquearComAnuncio, abrirPremium, perguntarIA } = app;
-  const { width } = useWindowDimensions();
-  const largura = Math.min(width - 40, 420);
+  const { width, height } = useWindowDimensions();
+  // o card se ajusta à altura da tela para o "Postar no status" e as ações ficarem visíveis sem rolar
+  const largura = Math.round(Math.max(220, Math.min(width - 40, 420, ((height - 440) * 9) / 16)));
   const cardRef = useRef(null);
+  const giroRef = useRef(null);
+  const historico = useRef([]); // versículos anteriores, para arrastar de volta
+  const altura = Math.round((largura * 16) / 9);
+  const efeitos = prefs.efeito3d !== false;
+  // troca o versículo com o card girando em 3D
+  const mudar = (novaRef) => {
+    setRef((atual) => {
+      if (atual !== novaRef) historico.current = [...historico.current.slice(-30), atual];
+      return novaRef;
+    });
+  };
+  const trocar = (novaRef) => (giroRef.current && efeitos ? giroRef.current.girar(() => mudar(novaRef)) : mudar(novaRef));
+
+  // arrastou para a esquerda: próximo versículo; para a direita: volta ao anterior
+  function deslizou(direcao) {
+    if (direcao > 0 && historico.current.length) {
+      const anterior = historico.current[historico.current.length - 1];
+      historico.current = historico.current.slice(0, -1);
+      setRef(anterior);
+    } else {
+      mudar(refAleatoria(tema));
+    }
+  }
   const [tema, setTema] = useState('hoje');
   const [ref, setRef] = useState(refDoDia());
   const [foto, setFoto] = useState(null);
   const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => {
-    if (refCard) { setRef(refCard); setTema(null); setRefCard(null); }
+    if (refCard) { trocar(refCard); setTema(null); setRefCard(null); }
   }, [refCard]);
 
   const { texto, sigla } = useMemo(() => textoComReserva(prefs.versao, ref), [prefs.versao, ref]);
   const podeModelo = (i) => i < MODELOS_GRATIS || desbloqueado(`modelo_${i}`);
   const idxModelo = podeModelo(prefs.modelo) ? prefs.modelo : 0;
+  const podeFonte = (f) => !f.premium || desbloqueado(`fonte_${f.id}`);
+  const fonteEscolhida = fontePorId(prefs.fonteCard);
+  const fonte = podeFonte(fonteEscolhida) ? fonteEscolhida : FONTES[0];
   const modelo = MODELOS[idxModelo] || MODELOS[0];
   const marcaDagua = premium ? prefs.marcaDagua : true;
   const ehFavorito = favoritos.includes(ref);
@@ -52,7 +83,7 @@ export default function Hoje() {
 
   function escolherTema(id) {
     setTema(id);
-    setRef(id === 'hoje' ? refDoDia() : refAleatoria(id));
+    trocar(id === 'hoje' ? refDoDia() : refAleatoria(id));
   }
 
   const gerarImagem = () => captureRef(cardRef, { format: 'png', quality: 1, width: 1080, height: 1920, result: 'tmpfile' });
@@ -112,6 +143,15 @@ export default function Hoje() {
     ]);
   }
 
+  function escolherFonte(f) {
+    if (podeFonte(f)) return mudarPrefs({ fonteCard: f.id });
+    Alert.alert(`Fonte "${f.nome}" ✨`, 'Esta fonte faz parte do Premium.', [
+      { text: 'Agora não', style: 'cancel' },
+      { text: '🎬 Assistir anúncio (24h)', onPress: async () => { if (await desbloquearComAnuncio(`fonte_${f.id}`)) mudarPrefs({ fonteCard: f.id }); } },
+      { text: '👑 Ver Premium', onPress: () => abrirPremium('fontes') },
+    ]);
+  }
+
   function escolherModelo(i) {
     if (!podeModelo(i)) return oferecerDesbloqueio(i);
     if (MODELOS[i].foto && !foto) return escolherFoto();
@@ -126,7 +166,7 @@ export default function Hoje() {
           <Text style={styles.titulo}>Seu versículo de hoje</Text>
         </View>
         <View style={styles.sequencia}>
-          <Text style={styles.sequenciaNum}>🔥 {sequencia}</Text>
+          <Pulsar><Text style={styles.sequenciaNum}>🔥 {sequencia}</Text></Pulsar>
           <Text style={styles.sequenciaTxt}>{sequencia === 1 ? 'dia' : 'dias'}</Text>
         </View>
       </View>
@@ -139,11 +179,29 @@ export default function Hoje() {
         ))}
       </ScrollView>
 
-      <View style={{ alignItems: 'center' }}>
-        <CardVersiculo ref={cardRef} texto={texto} referencia={referenciaLegivel(ref)} sigla={sigla}
-          modelo={modelo} foto={foto} largura={largura} marcaDagua={marcaDagua} />
+      <View style={{ alignItems: 'center', paddingVertical: 6 }}>
+        <CardInclinavel ref={giroRef} largura={largura} altura={altura} ativo={efeitos} onDeslizar={deslizou}>
+          <CardVersiculo ref={cardRef} texto={texto} referencia={referenciaLegivel(ref)} sigla={sigla}
+            modelo={modelo} foto={foto} largura={largura} marcaDagua={marcaDagua} fonte={fonte} />
+        </CardInclinavel>
+        <Text style={styles.dica}>← Arraste para trocar o versículo →</Text>
       </View>
 
+
+      <Pressionavel3D externo={{ marginHorizontal: 20 }} style={[styles.botaoPrincipal, ocupado && { opacity: 0.6 }]} onPress={postar} disabled={ocupado}>
+        <LinearGradient colors={['#3ee07f', '#1fae57']} style={styles.botaoGradiente}>
+          <Text style={styles.botaoPrincipalTxt}>📲 Postar no status</Text>
+        </LinearGradient>
+      </Pressionavel3D>
+
+      <View style={styles.acoes}>
+        <Acao rotulo={ehFavorito ? '❤️ Salvo' : '🤍 Salvar'} onPress={() => alternarFavorito(ref)} />
+        <Acao rotulo="🔀 Outro" onPress={() => trocar(refAleatoria(tema))} />
+        <Acao rotulo="⬇️ Galeria" onPress={salvar} />
+        <Acao rotulo="📋 Copiar" onPress={copiar} />
+      </View>
+
+      <Text style={styles.rotuloModelos}>Estilo do card</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingVertical: 14 }}>
         {MODELOS.map((m, i) => (
           <TouchableOpacity key={m.nome} onPress={() => escolherModelo(i)} style={[styles.swatchBorda, idxModelo === i && { borderColor: cores.primaria }]}>
@@ -155,16 +213,19 @@ export default function Hoje() {
         ))}
       </ScrollView>
 
-      <TouchableOpacity style={[styles.botaoPrincipal, ocupado && { opacity: 0.6 }]} onPress={postar} disabled={ocupado}>
-        <Text style={styles.botaoPrincipalTxt}>📲 Postar no status</Text>
-      </TouchableOpacity>
-
-      <View style={styles.acoes}>
-        <Acao rotulo={ehFavorito ? '❤️ Salvo' : '🤍 Salvar'} onPress={() => alternarFavorito(ref)} />
-        <Acao rotulo="🔀 Outro" onPress={() => setRef(refAleatoria(tema))} />
-        <Acao rotulo="⬇️ Galeria" onPress={salvar} />
-        <Acao rotulo="📋 Copiar" onPress={copiar} />
-      </View>
+      <Text style={styles.rotuloModelos}>Fonte</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingVertical: 12 }}>
+        {FONTES.map((f) => {
+          const ativa = fonte.id === f.id;
+          return (
+            <Pressionavel3D key={f.id} onPress={() => escolherFonte(f)} intensidade={1.5}
+              style={[styles.fonteBotao, ativa && { borderColor: cores.primaria, backgroundColor: cores.destaque }]}>
+              <Text style={[styles.fonteAmostra, { color: cores.texto, fontFamily: f.familia || 'serif' }, !f.familia && { fontWeight: '700' }]}>Aa</Text>
+              <Text style={[styles.fonteNome, ativa && { color: cores.primaria }]}>{f.nome}{!podeFonte(f) ? ' 👑' : ''}</Text>
+            </Pressionavel3D>
+          );
+        })}
+      </ScrollView>
 
       <TouchableOpacity style={styles.explicar} onPress={() => perguntarIA(`Explique ${referenciaLegivel(ref)}: "${texto}". O que esse versículo ensina e como aplicar hoje?`)}>
         <Text style={styles.explicarTxt}>✨ Entender este versículo com o Assistente</Text>
@@ -179,7 +240,7 @@ export default function Hoje() {
         </TouchableOpacity>
       ) : (
         <TouchableOpacity style={styles.faixaPremium} onPress={() => abrirPremium('hoje')}>
-          <Text style={styles.faixaPremiumTxt}>👑 Premium: todos os modelos, card sem marca e sem anúncios</Text>
+          <Text style={styles.faixaPremiumTxt}>👑 Premium: todos os modelos e fontes, card sem marca e sem anúncios</Text>
         </TouchableOpacity>
       )}
     </ScrollView>
@@ -187,33 +248,41 @@ export default function Hoje() {
 }
 
 function Acao({ rotulo, onPress }) {
+  const cores = useCores();
+  const styles = useEstilos(fazerEstilos);
   return (
-    <TouchableOpacity style={styles.acao} onPress={onPress}>
+    <Pressionavel3D externo={{ flex: 1 }} style={styles.acao} onPress={onPress} intensidade={1.5}>
       <Text style={styles.acaoTxt}>{rotulo}</Text>
-    </TouchableOpacity>
+    </Pressionavel3D>
   );
 }
 
-const styles = StyleSheet.create({
+const fazerEstilos = (cores) => StyleSheet.create({
   tela: { paddingBottom: 40 },
   topo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 12 },
   data: { color: cores.suave, textTransform: 'capitalize', fontSize: 13 },
   titulo: { color: cores.texto, fontSize: 22, fontWeight: '800', marginTop: 2 },
-  sequencia: { alignItems: 'center', backgroundColor: cores.cartao, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 },
+  sequencia: { alignItems: 'center', backgroundColor: cores.superficie, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, boxShadow: '0px 4px 12px rgba(224,122,95,0.30)' },
   sequenciaNum: { fontWeight: '800', color: cores.texto, fontSize: 16 },
   sequenciaTxt: { color: cores.suave, fontSize: 11 },
-  temas: { marginVertical: 14, flexGrow: 0, flexShrink: 0 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: cores.cartao },
-  chipAtivo: { backgroundColor: cores.primaria },
+  temas: { marginTop: 10, marginBottom: 8, flexGrow: 0, flexShrink: 0 },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: cores.superficie, borderWidth: 1, borderColor: cores.borda },
+  chipAtivo: { backgroundColor: cores.primaria, borderColor: cores.primaria, boxShadow: '0px 4px 10px rgba(139,94,52,0.35)' },
   chipTxt: { color: cores.texto, fontWeight: '600' },
   chipTxtAtivo: { color: '#fff' },
+  fonteBotao: { width: 78, alignItems: 'center', paddingVertical: 8, borderRadius: 14, borderWidth: 2, borderColor: cores.borda, backgroundColor: cores.superficie },
+  fonteAmostra: { fontSize: 24 },
+  fonteNome: { fontSize: 11, fontWeight: '700', color: cores.suave, marginTop: 2 },
   swatchBorda: { borderWidth: 3, borderColor: 'transparent', borderRadius: 26 },
   swatch: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   cadeado: { position: 'absolute', right: -4, top: -6, fontSize: 14 },
-  botaoPrincipal: { marginHorizontal: 20, backgroundColor: '#25D366', borderRadius: 16, paddingVertical: 16, alignItems: 'center' },
+  botaoPrincipal: { borderRadius: 18, overflow: 'hidden', boxShadow: '0px 8px 18px rgba(31,174,87,0.45)', borderBottomWidth: 4, borderBottomColor: '#14843f' },
+  botaoGradiente: { paddingVertical: 16, alignItems: 'center' },
+  dica: { color: cores.suave, fontSize: 11, marginTop: 10, marginBottom: 10 },
+  rotuloModelos: { color: cores.suave, fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1, marginLeft: 20, marginTop: 18 },
   botaoPrincipalTxt: { color: '#fff', fontSize: 17, fontWeight: '800' },
   acoes: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, marginTop: 10 },
-  acao: { flex: 1, backgroundColor: cores.cartao, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
+  acao: { backgroundColor: cores.superficie, borderRadius: 14, paddingVertical: 12, alignItems: 'center', boxShadow: '0px 4px 10px rgba(60,30,10,0.12)', borderBottomWidth: 3, borderBottomColor: cores.borda },
   acaoTxt: { color: cores.texto, fontWeight: '600', fontSize: 12 },
   explicar: { marginHorizontal: 20, marginTop: 10, borderWidth: 1, borderColor: cores.primaria, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
   explicarTxt: { color: cores.primaria, fontWeight: '700' },

@@ -18,13 +18,17 @@ function tamanhoFonte(texto, largura) {
 
 // Card no formato do status (9:16). O ref vai na View de fora, que é capturada como imagem.
 const CardVersiculo = forwardRef(function CardVersiculo(
-  { texto, referencia, sigla, modelo, foto, largura, marcaDagua = true },
+  { texto, referencia, sigla, modelo, foto, largura, marcaDagua = true, fonte },
   ref
 ) {
   const altura = Math.round((largura * 16) / 9);
-  const fs = tamanhoFonte(texto || '', largura);
+  // fonte escolhida pela pessoa (Google Fonts) ou, no "Padrão", a fonte do próprio modelo
+  const personalizada = fonte?.familia || null;
+  const fs = Math.round(tamanhoFonte(texto || '', largura) * (fonte?.escala || 1));
   const corTexto = modelo.texto;
-  const familia = FONTES[modelo.fonte] || FONTES.serif;
+  const familia = personalizada || FONTES[modelo.fonte] || FONTES.serif;
+  // em fontes personalizadas o peso já vem na própria fonte (fontWeight no Android troca a fonte)
+  const peso = personalizada ? undefined : '700';
 
   const conteudo = (
     <View style={[styles.miolo, { padding: largura * 0.1 }]}>
@@ -33,7 +37,7 @@ const CardVersiculo = forwardRef(function CardVersiculo(
         {texto}
       </Text>
       <View style={[styles.linha, { backgroundColor: corTexto, marginVertical: largura * 0.05 }]} />
-      <Text style={{ color: corTexto, fontSize: largura * 0.05, fontFamily: familia, fontWeight: '700', textAlign: 'center' }}>
+      <Text style={{ color: corTexto, fontSize: largura * 0.05 * (fonte?.escala || 1), fontFamily: familia, fontWeight: peso, textAlign: 'center' }}>
         {referencia}
       </Text>
       {!!sigla && (

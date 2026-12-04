@@ -4,13 +4,15 @@ import { listarVersoes } from '../biblia';
 import { useApp } from '../contexto';
 import { MODO_SIMULADO, desativarSimulado, restaurar } from '../premium';
 import { NOME_APP, URL_PRIVACIDADE, URL_TERMOS } from '../config';
-import { cores } from '../tema';
+import { cores, useCores, useEstilos } from '../tema';
 
 const HORAS = [null, 5, 6, 7, 8, 9, 12];
 const HORAS_NOITE = [null, 20, 21, 22, 23];
 const VELOCIDADES = [[0.8, 'Devagar'], [1, 'Normal'], [1.2, 'Rápida']];
 
 export default function Ajustes() {
+  const cores = useCores();
+  const styles = useEstilos(fazerEstilos);
   const { prefs, mudarPrefs, premium, setPremium, abrirPremium } = useApp();
 
   function mudarNoite(h) {
@@ -52,6 +54,13 @@ export default function Ajustes() {
         {HORAS_NOITE.map((h) => (
           <Opcao key={String(h)} ativo={premium && prefs.horaNoite === h || (!premium && h === null)} rotulo={h === null ? 'Desligado' : `${h}h`} onPress={() => mudarNoite(h)} />
         ))}
+      </View>
+
+      <Text style={styles.secao}>Aparência</Text>
+      <View style={[styles.linha, { flexWrap: 'wrap' }]}>
+        <Opcao ativo={(prefs.tema || 'auto') === 'auto'} rotulo="📱 Automático" onPress={() => mudarPrefs({ tema: 'auto' })} />
+        <Opcao ativo={prefs.tema === 'claro'} rotulo="☀️ Claro" onPress={() => mudarPrefs({ tema: 'claro' })} />
+        <Opcao ativo={prefs.tema === 'escuro'} rotulo="🌙 Escuro" onPress={() => mudarPrefs({ tema: 'escuro' })} />
       </View>
 
       <Text style={styles.secao}>Efeitos 3D</Text>
@@ -97,6 +106,8 @@ export default function Ajustes() {
 }
 
 function Opcao({ ativo, rotulo, onPress }) {
+  const cores = useCores();
+  const styles = useEstilos(fazerEstilos);
   return (
     <TouchableOpacity onPress={onPress} style={[styles.opcao, ativo && styles.ativo]}>
       <Text style={[styles.itemTxt, ativo && { color: '#fff' }]}>{rotulo}</Text>
@@ -104,7 +115,7 @@ function Opcao({ ativo, rotulo, onPress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const fazerEstilos = (cores) => StyleSheet.create({
   titulo: { fontSize: 24, fontWeight: '800', color: cores.texto },
   premium: { backgroundColor: '#2b2118', borderRadius: 16, padding: 16, marginTop: 14 },
   premiumTitulo: { color: '#e9c46a', fontWeight: '900', fontSize: 17 },

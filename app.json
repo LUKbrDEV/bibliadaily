@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.lukdev.bibliadaily",
       "versionCode": 1,
@@ -71,7 +71,16 @@
           "androidAppId": "ca-app-pub-3940256099942544~3347511713",
           "iosAppId": "ca-app-pub-3940256099942544~1458002511"
         }
-      ]
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "# WorkManager/Room (usados por bibliotecas do Google e de notificações): o R8 não pode remover o banco gerado\n-keep class * extends androidx.room.RoomDatabase { *; }\n-keep class androidx.work.impl.** { *; }\n-keep class androidx.room.** { *; }"
+          }
+        }
+      ],
+      "expo-font"
     ],
     "extra": {
       "eas": {

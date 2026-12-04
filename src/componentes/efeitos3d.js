@@ -14,8 +14,12 @@ const graus = (valor, faixa = 180) => valor.interpolate({ inputRange: [-faixa, f
  * tem reflexo de luz e sombra que acompanham a inclinação, e gira em 3D ao trocar.
  * O conteúdo (children) é capturado como imagem sem os efeitos, porque eles ficam no invólucro.
  */
-export const CardInclinavel = forwardRef(function CardInclinavel({ children, largura, altura, ativo = true }, ref) {
+export const CardInclinavel = forwardRef(function CardInclinavel({ children, largura, altura, ativo = true, onDeslizar }, ref) {
   const rx = useRef(new Animated.Value(0)).current; // inclinação para frente/trás
+  const tx = useRef(new Animated.Value(0)).current; // posição do arraste (px)
+  const entrada = useRef(new Animated.Value(1)).current; // card novo surgindo (0 → 1)
+  const props = useRef({});
+  props.current = { onDeslizar, largura, ativo };
   const ry = useRef(new Animated.Value(0)).current; // inclinação para os lados
   const giro = useRef(new Animated.Value(0)).current; // giro de troca (graus)
   const flutuar = useRef(new Animated.Value(0)).current;
@@ -71,24 +75,50 @@ export const CardInclinavel = forwardRef(function CardInclinavel({ children, lar
     return () => { cancelado = true; sub?.remove(); rx.setValue(0); ry.setValue(0); };
   }, [ativo]);
 
-  // arrastar o dedo na horizontal também inclina (o rolar vertical da tela continua funcionando)
+  // Arrastar para os lados: o card acompanha o dedo e inclina.
+  // Se passar de ~28% da largura (ou for um gesto rápido), ele voa para fora e entra o próximo versículo.
   const pan = useRef(PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+    onPanResponderTerminationRequest: () => false,
     onPanResponderGrant: () => { tocando.current = true; },
     onPanResponderMove: (_, g) => {
-      ry.setValue(limitar((g.dx / largura) * 40));
-      rx.setValue(limitar((-g.dy / largura) * 30));
+      const L = props.current.largura;
+      tx.setValue(g.dx);
+      ry.setValue(limitar((g.dx / L) * 40));
+      rx.setValue(limitar((-g.dy / L) * 20));
     },
-    onPanResponderRelease: () => soltar(),
+    onPanResponderRelease: (_, g) => {
+      const L = props.current.largura;
+      if (Math.abs(g.dx) > L * 0.28 || (Math.abs(g.vx) > 0.9 && Math.abs(g.dx) > 30)) jogarFora(g.dx > 0 ? 1 : -1, g.vx);
+      else soltar();
+    },
     onPanResponderTerminate: () => soltar(),
   })).current;
 
   function soltar() {
     tocando.current = false;
     Animated.parallel([
+      Animated.spring(tx, { toValue: 0, friction: 5, useNativeDriver: true }),
       Animated.spring(rx, { toValue: 0, friction: 4, useNativeDriver: true }),
       Animated.spring(ry, { toValue: 0, friction: 4, useNativeDriver: true }),
     ]).start();
+  }
+
+  function jogarFora(direcao, velocidade) {
+    const L = props.current.largura;
+    Animated.timing(tx, {
+      toValue: direcao * L * 1.6,
+      duration: Math.max(140, 260 - Math.abs(velocidade) * 60),
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start(() => {
+      props.current.onDeslizar?.(direcao);
+      // o próximo card surge "de trás", pequeno e transparente, e cresce até o lugar
+      tx.setValue(0); rx.setValue(0); ry.setValue(0);
+      entrada.setValue(0);
+      tocando.current = false;
+      Animated.spring(entrada, { toValue: 1, friction: 6, tension: 70, useNativeDriver: true }).start();
+    });
   }
 
   const rotY = Animated.add(ry, giro);
@@ -101,15 +131,24 @@ export const CardInclinavel = forwardRef(function CardInclinavel({ children, lar
         pointerEvents="none"
         style={[styles.sombra, {
           width: largura * 0.86, height: altura * 0.94, left: largura * 0.07, top: altura * 0.05,
+          opacity: Animated.multiply(entrada, tx.interpolate({ inputRange: [-largura, 0, largura], outputRange: [0.2, 1, 0.2], extrapolate: 'clamp' })),
           transform: [
-            { translateX: ry.interpolate({ inputRange: [-MAX, MAX], outputRange: [14, -14] }) },
+            { translateX: Animated.add(tx, ry.interpolate({ inputRange: [-MAX, MAX], outputRange: [14, -14] })) },
             { translateY: Animated.add(rx.interpolate({ inputRange: [-MAX, MAX], outputRange: [6, 26] }), flutuar.interpolate({ inputRange: [0, 1], outputRange: [0, 6] })) },
           ],
         }]}
       />
       <Animated.View style={{
         width: largura, height: altura,
-        transform: [{ perspective: 1000 }, { rotateX: graus(rx) }, { rotateY: graus(rotY) }],
+        opacity: entrada,
+        transform: [
+          { translateX: tx },
+          { scale: entrada.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) },
+          { perspective: 1000 },
+          { rotateZ: tx.interpolate({ inputRange: [-largura, 0, largura], outputRange: ['-12deg', '0deg', '12deg'] }) },
+          { rotateX: graus(rx) },
+          { rotateY: graus(rotY) },
+        ],
       }}>
         {children}
         {/* reflexo de luz que corre pelo card conforme ele inclina */}

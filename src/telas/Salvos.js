@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { textoRef, referenciaLegivel, listarVersoes, lerRef } from '../biblia';
 import { useApp } from '../contexto';
-import { cores } from '../tema';
+import { cores, useCores, useEstilos } from '../tema';
 
 function texto(versao, ref) {
   return textoRef(versao, ref) || listarVersoes().map((v) => textoRef(v.id, ref)).find(Boolean) || '';
 }
 
 export default function Salvos() {
+  const cores = useCores();
+  const styles = useEstilos(fazerEstilos);
   const { prefs, favoritos, alternarFavorito, abrirCard, marcacoes, marcar, irParaLeitura } = useApp();
   const [aba, setAba] = useState('favoritos');
 
@@ -62,7 +64,7 @@ export default function Salvos() {
   );
 }
 
-const styles = StyleSheet.create({
+const fazerEstilos = (cores) => StyleSheet.create({
   topo: { padding: 16, paddingBottom: 0 },
   titulo: { fontSize: 24, fontWeight: '800', color: cores.texto },
   seletor: { flexDirection: 'row', gap: 8, marginTop: 12 },
@@ -71,7 +73,7 @@ const styles = StyleSheet.create({
   opcaoTxt: { color: cores.texto, fontWeight: '700', fontSize: 13 },
   vazio: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 },
   vazioTxt: { color: cores.suave, textAlign: 'center', marginTop: 8 },
-  cartao: { backgroundColor: '#fff', borderRadius: 14, padding: 14, marginTop: 10, borderWidth: 1, borderColor: cores.borda },
+  cartao: { backgroundColor: cores.superficie, borderRadius: 14, padding: 14, marginTop: 10, borderWidth: 1, borderColor: cores.borda },
   ref: { fontWeight: '800', color: cores.primaria },
   txt: { color: cores.texto, marginTop: 6, lineHeight: 21, fontFamily: 'serif' },
   linha: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
